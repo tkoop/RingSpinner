@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#151f3a"/>
+      <stop offset="0.55" stop-color="#0a1020"/>
+      <stop offset="1" stop-color="#05070f"/>
+    </radialGradient>
+    <radialGradient id="ball" cx="36%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.35" stop-color="#f7f3e8"/>
+      <stop offset="1" stop-color="#d9d2bf"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <g transform="rotate(-90 256 256)">
+    <circle cx="256" cy="256" r="150" fill="none" stroke="#ff5d73" stroke-width="56" stroke-dasharray="147.08 10" stroke-dashoffset="-5"/>
+    <circle cx="256" cy="256" r="150" fill="none" stroke="#ffb020" stroke-width="56" stroke-dasharray="147.08 10" stroke-dashoffset="-162.08"/>
+    <circle cx="256" cy="256" r="150" fill="none" stroke="#2ee6a8" stroke-width="56" stroke-dasharray="147.08 10" stroke-dashoffset="-319.16"/>
+    <circle cx="256" cy="256" r="150" fill="none" stroke="#46a6ff" stroke-width="56" stroke-dasharray="147.08 10" stroke-dashoffset="-476.24"/>
+    <circle cx="256" cy="256" r="150" fill="none" stroke="#b57bff" stroke-width="56" stroke-dasharray="147.08 10" stroke-dashoffset="-633.32"/>
+    <circle cx="256" cy="256" r="150" fill="none" stroke="#f2ecdf" stroke-width="56" stroke-dasharray="147.08 10" stroke-dashoffset="-790.4"/>
+  </g>
+
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="2"/>
+
+  <g filter="url(#glow)">
+    <circle cx="205" cy="315" r="34" fill="url(#ball)"/>
+  </g>
+</svg>

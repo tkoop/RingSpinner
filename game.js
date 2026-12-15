@@ -924,7 +924,8 @@ function onPointerDown(e) {
 function onPointerMove(e) {
   if (!state.pointer || e.pointerId !== state.pointer.id) return;
   const dx = e.clientX - state.pointer.x;
-  setRingRotation(state.pointer.rotation + dx * ROT_PER_PX);
+  // Swiping left turns the ring clockwise, swiping right counterclockwise.
+  setRingRotation(state.pointer.rotation - dx * ROT_PER_PX);
   e.preventDefault();
 }
 
@@ -960,8 +961,9 @@ window.addEventListener('blur', () => keys.clear());
 
 function applyKeyboardRotation(dt) {
   let dir = 0;
-  if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A')) dir -= 1;
-  if (keys.has('ArrowRight') || keys.has('d') || keys.has('D')) dir += 1;
+  // Matches the pad: left turns the ring clockwise, right counterclockwise.
+  if (keys.has('ArrowLeft') || keys.has('a') || keys.has('A')) dir += 1;
+  if (keys.has('ArrowRight') || keys.has('d') || keys.has('D')) dir -= 1;
   if (dir !== 0) setRingRotation(state.ring.rotation + dir * KEY_ROT_SPEED * dt);
 }
 
@@ -1020,3 +1022,13 @@ function boot() {
 }
 
 boot();
+
+/* ---------- PWA ---------- */
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {
+      /* offline support is a bonus; the game works without it */
+    });
+  });
+}

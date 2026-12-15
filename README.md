@@ -29,6 +29,12 @@ then visit <http://localhost:8123/>.
 - `index.html` – markup and screens
 - `style.css` – layout, HUD, overlay cards
 - `game.js` – ring, ball physics, scoring, input, sound, rendering
+- `manifest.webmanifest` – PWA metadata
+- `sw.js` – service worker (offline play, background cache refresh)
+- `icons/` – app icons
+
+It's a PWA: install it from the browser (or Add to Home Screen) and it also
+runs offline.
 
 ## License
 
