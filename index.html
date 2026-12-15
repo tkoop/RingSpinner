@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>RingSpinner</title>
+<meta name="theme-color" content="#070a14" />
+<meta name="description" content="A colour-matching bounce game. Keep the ball alive by landing every bounce on its own colour." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='23' fill='none' stroke='%232ee6a8' stroke-width='12'/><circle cx='32' cy='32' r='23' fill='none' stroke='%23ff5d73' stroke-width='12' stroke-dasharray='24 121' transform='rotate(-90 32 32)'/><circle cx='32' cy='32' r='9' fill='%23f2ecdf'/></svg>" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+  <main id="stage" aria-label="RingSpinner game area">
+    <canvas id="game" aria-hidden="true"></canvas>
+
+    <div class="hud">
+      <div class="hud-block">
+        <span class="hud-label">Score</span>
+        <span class="hud-value" id="scoreValue">0</span>
+      </div>
+      <div class="hud-right">
+        <div class="hud-block hud-block--right">
+          <span class="hud-label">Best</span>
+          <span class="hud-value hud-value--best" id="bestValue">0</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9.5h3.1L12 6v12l-4.9-3.5H4z" fill="currentColor" stroke="none" />
+            <path class="sound-wave" d="M15.4 9.2a4 4 0 0 1 0 5.6" />
+            <path class="sound-wave" d="M18.1 6.7a7.8 7.8 0 0 1 0 10.6" />
+            <path class="mute-slash" d="M4.5 4.5l15 15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="controls">
+    <div id="rotatePad" class="pad" role="slider" aria-label="Rotate the ring" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" tabindex="0">
+      <div class="pad-ticks" aria-hidden="true"></div>
+      <div class="pad-sheen" aria-hidden="true"></div>
+      <span class="pad-label">← rotate →</span>
+    </div>
+  </footer>
+
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-label="RingSpinner">
+    <article id="startCard" class="card">
+      <div class="card-top">
+        <div class="logo-ring" aria-hidden="true"></div>
+        <p class="eyebrow">Colour-match bounce</p>
+      </div>
+      <h1>Ring<span>Spinner</span></h1>
+      <p class="intro">Keep the ball alive. Every bounce has to land on the ball’s own colour.</p>
+      <ul class="rules">
+        <li><span class="rule-key">↔</span><span>Drag the bar under the ring to spin it.</span></li>
+        <li><span class="rule-key rule-key--dots">···</span><span>The dotted line shows the next bounce.</span></li>
+        <li><span class="rule-key rule-key--dot">●</span><span>Match the colour to score. Miss, and the round is over.</span></li>
+      </ul>
+      <button id="playBtn" class="btn" type="button">Play</button>
+      <p class="best-pill">Best <b id="startBest">0</b></p>
+    </article>
+
+    <article id="overCard" class="card card--over hidden" aria-live="polite">
+      <p class="eyebrow">Round over</p>
+      <h2>Wrong colour</h2>
+      <p class="reason" id="failReason"></p>
+      <div class="final-score">
+        <span>Score</span>
+        <strong id="finalScore">0</strong>
+      </div>
+      <p id="newBestLine" class="new-best hidden">New best!</p>
+      <button id="againBtn" class="btn" type="button">Play again</button>
+      <p class="best-pill">Best <b id="overBest">0</b></p>
+    </article>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
