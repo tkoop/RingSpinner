@@ -3,7 +3,7 @@
 /* RingSpinner service worker: cache the app shell so the game also opens
  * offline, and refresh the cache in the background (stale-while-revalidate). */
 
-const CACHE = 'ringspinner-v1';
+const CACHE = 'ringspinner-v2';
 
 const ASSETS = [
   './',
@@ -11,10 +11,10 @@ const ASSETS = [
   'style.css',
   'game.js',
   'manifest.webmanifest',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/maskable-512.png',
-  'icons/apple-touch-icon.png',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'assets/icons/maskable-512.png',
+  'assets/icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {

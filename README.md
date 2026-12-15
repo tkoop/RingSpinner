@@ -31,7 +31,7 @@ then visit <http://localhost:8123/>.
 - `game.js` – ring, ball physics, scoring, input, sound, rendering
 - `manifest.webmanifest` – PWA metadata
 - `sw.js` – service worker (offline play, background cache refresh)
-- `icons/` – app icons
+- `assets/icons/` – app icons
 
 It's a PWA: install it from the browser (or Add to Home Screen) and it also
 runs offline.
