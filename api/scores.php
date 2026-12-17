@@ -11,6 +11,12 @@ declare(strict_types=1);
  *   -> records an unnamed pending score, if it reaches a top 10.
  *      Returns the entry id, a one-off claim token and the periods/ranks won.
  *
+ * POST /api/scores.php  {"score": 12, "name": "Tim"}
+ *   -> same, but the entry is named (and therefore on the board) immediately.
+ *      Used for returning players whose name is already remembered, so the
+ *      score is posted even if they hit Play again / High scores right away
+ *      instead of confirming a name prompt they already answered once.
+ *
  * POST /api/scores.php  {"entry_id": 3, "claim_token": "...", "name": "Tim"}
  *   -> attaches (or changes) the display name on a pending/named entry.
  *
@@ -165,6 +171,21 @@ function wonPeriods(PDO $pdo, int $score, int $now): array
     return $won;
 }
 
+/**
+ * A better score replaces the same player's weaker entries under the same
+ * name, so replaying with a higher score updates the board instead of
+ * filling it with that player's old, lower scores.
+ */
+function dropWeakerSameNameScores(PDO $pdo, string $name, int $score, int $keepId): void
+{
+    $stmt = $pdo->prepare(
+        'DELETE FROM scores
+         WHERE id != ? AND name IS NOT NULL
+           AND LOWER(name) = LOWER(?) AND score <= ?'
+    );
+    $stmt->execute([$keepId, $name, $score]);
+}
+
 function cleanName(string $raw): string
 {
     $name = strip_tags($raw);
@@ -211,8 +232,9 @@ try {
 
     $body = requestJson();
 
-    // Claim / rename an entry.
-    if (isset($body['entry_id']) || isset($body['claim_token']) || isset($body['name'])) {
+    // Claim / rename an entry. (A bare {"score":…,"name":…} payload is a new
+    // submission by a returning player, handled below — not a claim.)
+    if (isset($body['entry_id']) || isset($body['claim_token'])) {
         $entryId = filter_var($body['entry_id'] ?? null, FILTER_VALIDATE_INT);
         $token = isset($body['claim_token']) && is_string($body['claim_token']) ? $body['claim_token'] : '';
         $name = cleanName(isset($body['name']) && is_string($body['name']) ? $body['name'] : '');
@@ -231,6 +253,8 @@ try {
 
         $update = $pdo->prepare('UPDATE scores SET name = ? WHERE id = ?');
         $update->execute([$name, $entryId]);
+
+        dropWeakerSameNameScores($pdo, $name, (int) $entry['score'], $entryId);
 
         sendJson([
             'ok' => true,
@@ -263,13 +287,22 @@ try {
         ]);
     }
 
+    // A remembered name posts the score straight onto the board; without one
+    // it stays an unnamed pending entry until the player claims it by name.
+    $name = isset($body['name']) && is_string($body['name']) ? cleanName($body['name']) : '';
+    $named = $name !== '';
+
     $token = bin2hex(random_bytes(24));
     $stmt = $pdo->prepare(
         'INSERT INTO scores (name, score, claim_token_hash, ip_hash, created_at)
-         VALUES (NULL, ?, ?, ?, ?)'
+         VALUES (?, ?, ?, ?, ?)'
     );
-    $stmt->execute([$score, hash('sha256', $token), $ipHash, $now]);
+    $stmt->execute([$named ? $name : null, $score, hash('sha256', $token), $ipHash, $now]);
     $entryId = (int) $pdo->lastInsertId();
+
+    if ($named) {
+        dropWeakerSameNameScores($pdo, $name, $score, $entryId);
+    }
 
     sendJson([
         'ok' => true,
@@ -277,7 +310,9 @@ try {
         'entry_id' => $entryId,
         'claim_token' => $token,
         'score' => $score,
+        'name' => $named ? $name : null,
         'won' => $won,
+        'periods' => allBoards($pdo, $now),
     ]);
 } catch (Throwable $e) {
     error_log('RingSpinner scores: ' . $e->getMessage());

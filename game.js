@@ -1031,10 +1031,20 @@ async function submitScoreForBoard() {
   const roundId = state.roundId;
   if (score <= 0) return;
 
+  // Returning players: include the remembered name so the server puts this
+  // score straight on the board. Previously the score was only posted as an
+  // unnamed pending entry that needed a second Save click — hitting Play
+  // again or High scores first discarded it, so a better replay never showed.
+  const rememberedName = readStore(STORE_NAME, '').trim().replace(/\s+/g, ' ').slice(0, 24);
+  const payload = rememberedName ? { score, name: rememberedName } : { score };
+
   try {
-    const data = await scoreRequest({ score });
-    if (roundId !== state.roundId || score !== state.score) return;
+    const data = await scoreRequest(payload);
+    // The score is recorded server-side even if the player already moved on
+    // to the next round while the request was in flight; always refresh the
+    // cached boards, only the prompt is tied to the round it came from.
     cacheScores(data.periods);
+    if (roundId !== state.roundId || score !== state.score) return;
     if (!data.qualified || !data.entry_id || !data.claim_token || !Array.isArray(data.won)) return;
 
     state.pendingClaim = {
@@ -1042,6 +1052,10 @@ async function submitScoreForBoard() {
       token: data.claim_token,
     };
     showWinPrompt(data.won, score);
+    if (data.name) {
+      saveNameBtn.textContent = 'Update';
+      setNameStatus(`Saved as ${data.name} — you are on the board!`);
+    }
   } catch {
     // Offline play and local-only hosting still work; the prompt just stays hidden.
   }

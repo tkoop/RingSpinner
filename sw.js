@@ -3,7 +3,7 @@
 /* RingSpinner service worker: cache the app shell so the game also opens
  * offline, and refresh the cache in the background (stale-while-revalidate). */
 
-const CACHE = 'ringspinner-v3';
+const CACHE = 'ringspinner-v4';
 
 const ASSETS = [
   './',
