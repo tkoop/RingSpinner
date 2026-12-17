@@ -19,6 +19,15 @@ const COLORS = [
 
 const STORE_BEST = 'ringspinner.best.v1';
 const STORE_MUTE = 'ringspinner.mute.v1';
+const STORE_NAME = 'ringspinner.playerName.v1';
+const SCORES_API = 'api/scores.php';
+
+const SCORE_PERIODS = {
+  daily: { label: 'Daily', empty: 'No scores in the last 24 hours yet.' },
+  weekly: { label: 'Weekly', empty: 'No scores in the last 7 days yet.' },
+  monthly: { label: 'Monthly', empty: 'No scores in the last 30 days yet.' },
+  alltime: { label: 'All time', empty: 'No high scores yet. Be the first!' },
+};
 const ROT_PER_PX = TAU / 430;
 const KEY_ROT_SPEED = 1.9;
 const START_FLIGHT_TIME = 1.9;
@@ -34,6 +43,17 @@ const padTicks = pad.querySelector('.pad-ticks');
 const overlay = document.getElementById('overlay');
 const startCard = document.getElementById('startCard');
 const overCard = document.getElementById('overCard');
+const scoresCard = document.getElementById('scoresCard');
+const scoresList = document.getElementById('scoresList');
+const scoresStatus = document.getElementById('scoresStatus');
+const scoreTabs = [...document.querySelectorAll('.score-tab')];
+const winBox = document.getElementById('winBox');
+const winSummary = document.getElementById('winSummary');
+const winList = document.getElementById('winList');
+const nameForm = document.getElementById('nameForm');
+const playerNameInput = document.getElementById('playerNameInput');
+const saveNameBtn = document.getElementById('saveNameBtn');
+const nameStatus = document.getElementById('nameStatus');
 const scoreValue = document.getElementById('scoreValue');
 const bestValue = document.getElementById('bestValue');
 const startBest = document.getElementById('startBest');
@@ -67,6 +87,10 @@ const state = {
   roundId: 0,
   padUsed: false,
   pointer: null,
+  pendingClaim: null,
+  scores: {},
+  scorePeriod: 'alltime',
+  scoresReturn: 'start',
 };
 
 /* ---------- tiny utils ---------- */
@@ -261,6 +285,7 @@ function resetRound() {
   state.floaters.length = 0;
   state.shake = 0;
   state.flash = 0;
+  state.pendingClaim = null;
   state.ball.pop = 1;
   state.ring.layout = makeLayout();
   state.ball.color = Math.floor(Math.random() * COLORS.length);
@@ -864,11 +889,194 @@ function updateBestUI() {
 function openOverlay(which) {
   startCard.classList.toggle('hidden', which !== 'start');
   overCard.classList.toggle('hidden', which !== 'over');
+  scoresCard.classList.toggle('hidden', which !== 'scores');
   overlay.classList.add('open');
 }
 
 function closeOverlay() {
   overlay.classList.remove('open');
+}
+
+/* ---------- online high scores ---------- */
+
+async function scoreRequest(payload) {
+  const response = await fetch(SCORES_API, {
+    method: payload ? 'POST' : 'GET',
+    headers: payload ? { 'Content-Type': 'application/json' } : undefined,
+    body: payload ? JSON.stringify(payload) : undefined,
+    cache: 'no-store',
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data || data.ok !== true) {
+    throw new Error((data && data.error) || `High-score request failed (${response.status})`);
+  }
+  return data;
+}
+
+function cacheScores(periods) {
+  if (periods && typeof periods === 'object') state.scores = periods;
+}
+
+function formatScoreDate(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+}
+
+function renderScores() {
+  const period = state.scorePeriod;
+  const entries = Array.isArray(state.scores[period]) ? state.scores[period] : [];
+  scoresList.replaceChildren();
+
+  if (entries.length === 0) {
+    const li = document.createElement('li');
+    li.className = 'scores-empty';
+    li.textContent = SCORE_PERIODS[period].empty;
+    scoresList.append(li);
+    return;
+  }
+
+  for (const entry of entries) {
+    const li = document.createElement('li');
+    li.className = `score-row${entry.rank === 1 ? ' is-first' : ''}`;
+
+    const rank = document.createElement('span');
+    rank.className = 'score-rank';
+    rank.textContent = String(entry.rank || '');
+
+    const name = document.createElement('span');
+    name.className = 'score-name';
+    name.textContent = String(entry.name || 'Anonymous');
+
+    const date = document.createElement('span');
+    date.className = 'score-date';
+    date.textContent = formatScoreDate(entry.created_at);
+
+    const value = document.createElement('span');
+    value.className = 'score-value';
+    value.textContent = String(entry.score);
+
+    li.append(rank, name, date, value);
+    scoresList.append(li);
+  }
+}
+
+function setScorePeriod(period) {
+  if (!SCORE_PERIODS[period]) return;
+  state.scorePeriod = period;
+  for (const tab of scoreTabs) {
+    const active = tab.dataset.period === period;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+  }
+  renderScores();
+}
+
+async function loadScores() {
+  scoresStatus.textContent = 'Loading scores…';
+  try {
+    const data = await scoreRequest(null);
+    cacheScores(data.periods);
+    scoresStatus.textContent = '';
+    renderScores();
+  } catch {
+    scoresStatus.textContent = 'High scores are unavailable right now.';
+    renderScores();
+  }
+}
+
+function openScores() {
+  state.scoresReturn = state.mode === 'over' ? 'over' : 'start';
+  openOverlay('scores');
+  loadScores();
+}
+
+function setNameStatus(message, isError = false) {
+  nameStatus.textContent = message;
+  nameStatus.classList.toggle('is-error', isError);
+}
+
+function resetWinPrompt() {
+  state.pendingClaim = null;
+  winBox.classList.add('hidden');
+  winList.replaceChildren();
+  winSummary.textContent = '';
+  setNameStatus('');
+  saveNameBtn.disabled = false;
+  saveNameBtn.textContent = 'Save';
+  // Returning players get their previous name back in the open field; they
+  // can edit it before saving, or simply play again without saving.
+  playerNameInput.value = readStore(STORE_NAME, '');
+}
+
+function showWinPrompt(won, score) {
+  winList.replaceChildren();
+  for (const item of won) {
+    const meta = SCORE_PERIODS[item.period];
+    if (!meta) continue;
+    const li = document.createElement('li');
+    li.textContent = `${meta.label} · #${item.rank}`;
+    winList.append(li);
+  }
+
+  winSummary.textContent = `You reached a top-10 board with ${score} ${score === 1 ? 'point' : 'points'}.`;
+  winBox.classList.remove('hidden');
+}
+
+async function submitScoreForBoard() {
+  const score = state.score;
+  const roundId = state.roundId;
+  if (score <= 0) return;
+
+  try {
+    const data = await scoreRequest({ score });
+    if (roundId !== state.roundId || score !== state.score) return;
+    cacheScores(data.periods);
+    if (!data.qualified || !data.entry_id || !data.claim_token || !Array.isArray(data.won)) return;
+
+    state.pendingClaim = {
+      entryId: data.entry_id,
+      token: data.claim_token,
+    };
+    showWinPrompt(data.won, score);
+  } catch {
+    // Offline play and local-only hosting still work; the prompt just stays hidden.
+  }
+}
+
+async function savePlayerName(event) {
+  event.preventDefault();
+  const claim = state.pendingClaim;
+  if (!claim) return;
+
+  const name = playerNameInput.value.trim().replace(/\s+/g, ' ').slice(0, 24);
+  if (!name) {
+    setNameStatus('Please enter a name.', true);
+    playerNameInput.focus();
+    return;
+  }
+  playerNameInput.value = name;
+
+  saveNameBtn.disabled = true;
+  setNameStatus('Saving your name…');
+  try {
+    const data = await scoreRequest({
+      entry_id: claim.entryId,
+      claim_token: claim.token,
+      name,
+    });
+    writeStore(STORE_NAME, name);
+    cacheScores(data.periods);
+    saveNameBtn.textContent = 'Update';
+    setNameStatus('Saved — you are on the board!');
+  } catch (error) {
+    setNameStatus(error.message || 'That name could not be saved.', true);
+  } finally {
+    saveNameBtn.disabled = false;
+  }
 }
 
 function showGameOver() {
@@ -882,8 +1090,10 @@ function showGameOver() {
   }
   finalScore.textContent = String(state.score);
   newBestLine.classList.toggle('hidden', !state.beatBest);
+  resetWinPrompt();
   openOverlay('over');
   updateBestUI();
+  submitScoreForBoard();
 }
 
 function scheduleGameOver() {
@@ -990,6 +1200,21 @@ muteBtn.addEventListener('click', () => {
 playBtn.addEventListener('click', startGame);
 againBtn.addEventListener('click', startGame);
 
+for (const button of document.querySelectorAll('.scores-open-btn')) {
+  button.addEventListener('click', openScores);
+}
+document.getElementById('scoresBackBtn').addEventListener('click', () => {
+  openOverlay(state.scoresReturn);
+});
+for (const tab of scoreTabs) {
+  tab.addEventListener('click', () => setScorePeriod(tab.dataset.period));
+}
+nameForm.addEventListener('submit', savePlayerName);
+playerNameInput.addEventListener('input', () => {
+  setNameStatus('');
+  saveNameBtn.textContent = 'Save';
+});
+
 let lastStamp = performance.now();
 
 function frame(now) {
@@ -1007,6 +1232,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function boot() {
+  playerNameInput.value = readStore(STORE_NAME, '');
   resize();
   const storedBest = parseInt(readStore(STORE_BEST, '0'), 10);
   state.best = Number.isFinite(storedBest) && storedBest > 0 ? storedBest : 0;

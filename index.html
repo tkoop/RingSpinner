@@ -64,7 +64,25 @@
         <li><span class="rule-key rule-key--dot">●</span><span>Match the colour to score. Miss, and the round is over.</span></li>
       </ul>
       <button id="playBtn" class="btn" type="button">Play</button>
+      <button id="scoresBtn" class="btn btn--quiet scores-open-btn" type="button">High scores</button>
       <p class="best-pill">Best <b id="startBest">0</b></p>
+    </article>
+
+    <article id="scoresCard" class="card card--scores hidden" aria-live="polite">
+      <p class="eyebrow">Leaderboards</p>
+      <h2>High scores</h2>
+
+      <div class="score-tabs" role="tablist" aria-label="High-score period">
+        <button class="score-tab" type="button" role="tab" data-period="daily" aria-selected="false">Daily</button>
+        <button class="score-tab" type="button" role="tab" data-period="weekly" aria-selected="false">Weekly</button>
+        <button class="score-tab" type="button" role="tab" data-period="monthly" aria-selected="false">Monthly</button>
+        <button class="score-tab is-active" type="button" role="tab" data-period="alltime" aria-selected="true">All time</button>
+      </div>
+
+      <p id="scoresStatus" class="scores-status" role="status">Loading scores…</p>
+      <ol id="scoresList" class="scores-list"></ol>
+
+      <button id="scoresBackBtn" class="btn btn--quiet" type="button">Back</button>
     </article>
 
     <article id="overCard" class="card card--over hidden" aria-live="polite">
@@ -76,7 +94,24 @@
         <strong id="finalScore">0</strong>
       </div>
       <p id="newBestLine" class="new-best hidden">New best!</p>
+
+      <section id="winBox" class="win-box hidden" aria-live="polite">
+        <p class="win-eyebrow">High-score board reached</p>
+        <p id="winSummary" class="win-summary"></p>
+        <ul id="winList" class="win-list"></ul>
+        <form id="nameForm" class="name-form">
+          <label for="playerNameInput">Your name for the high scores</label>
+          <div class="name-row">
+            <input id="playerNameInput" name="playerName" type="text" maxlength="24" autocomplete="name"
+                   placeholder="Your name" aria-describedby="nameStatus" />
+            <button id="saveNameBtn" class="btn btn--save" type="submit">Save</button>
+          </div>
+          <p id="nameStatus" class="name-status" role="status"></p>
+        </form>
+      </section>
+
       <button id="againBtn" class="btn" type="button">Play again</button>
+      <button class="btn btn--quiet scores-open-btn" type="button">High scores</button>
       <p class="best-pill">Best <b id="overBest">0</b></p>
     </article>
   </div>

@@ -3,7 +3,7 @@
 /* RingSpinner service worker: cache the app shell so the game also opens
  * offline, and refresh the cache in the background (stale-while-revalidate). */
 
-const CACHE = 'ringspinner-v2';
+const CACHE = 'ringspinner-v3';
 
 const ASSETS = [
   './',
@@ -37,7 +37,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  // High-score API responses must always come from the network.
+  if (url.pathname.includes('/api/')) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   event.respondWith(
     caches.match(request).then((cached) => {
